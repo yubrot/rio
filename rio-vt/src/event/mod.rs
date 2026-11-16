@@ -141,6 +141,8 @@ pub enum RioEvent {
     PrepareRender(u64),
     PrepareRenderOnRoute(u64, usize),
     PrepareUpdateConfig,
+    /// A new `[effects.custom]` chain finished loading.
+    CustomEffectsChanged,
     /// New terminal content available.
     Render,
     /// A render asked for by a change made outside the parser on one
@@ -390,6 +392,7 @@ impl Debug for RioEvent {
             RioEvent::MouseCursorDirty => write!(f, "MouseCursorDirty"),
             RioEvent::ResetTitle => write!(f, "ResetTitle"),
             RioEvent::PrepareUpdateConfig => write!(f, "PrepareUpdateConfig"),
+            RioEvent::CustomEffectsChanged => write!(f, "CustomEffectsChanged"),
             RioEvent::PrepareRender(millis) => write!(f, "PrepareRender({millis})"),
             RioEvent::PrepareRenderOnRoute(millis, route) => {
                 write!(f, "PrepareRender({millis} on route {route})")
