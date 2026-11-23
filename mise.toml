@@ -1,5 +1,5 @@
 [tools]
-rust = { version = "1.99.1", components = "clippy,rustfmt", targets = "x86_64-pc-windows-msvc,x86_64-apple-darwin,aarch64-apple-darwin" }
+rust = { version = "1.100.0", components = "clippy,rustfmt", targets = "x86_64-pc-windows-msvc,x86_64-apple-darwin,aarch64-apple-darwin" }
 "github:rust-cross/cargo-xwin" = { version = "0.23.1", os = ["linux"] }
 
 # Rio for Windows is built from WSL: `cargo xwin` links it against Microsoft's C runtime and
