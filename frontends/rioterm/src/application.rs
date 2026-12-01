@@ -45,8 +45,6 @@ pub struct Application<'a> {
     scheduler: Scheduler,
     app_id: Option<String>,
     global_hotkey: Option<crate::global_hotkey::GlobalHotkeys>,
-    /// The window a new one takes its working directory from.
-    last_focused_window: Option<rio_backend::event::WindowId>,
     /// Frontmost app when the quake window was shown, re-activated
     /// when it hides so focus returns where the user was.
     #[cfg(target_os = "macos")]
@@ -136,7 +134,6 @@ impl Application<'_> {
             scheduler,
             app_id,
             global_hotkey: None,
-            last_focused_window: None,
             #[cfg(target_os = "macos")]
             quake_previous_app: None,
         }
@@ -487,14 +484,13 @@ impl ApplicationHandler<EventPayload> for Application<'_> {
         update_colors_based_on_theme(&mut self.config, theme);
 
         crate::startup_trace::mark(None, "window-requested");
-        let id = self.router.create_window(
+        self.router.create_window(
             event_loop,
             self.event_proxy.clone(),
             &self.config,
             None,
             self.app_id.as_deref(),
         );
-        self.last_focused_window = Some(id);
 
         if cause == StartCause::Init {
             self.setup_quake_hotkey();
@@ -1223,12 +1219,12 @@ impl ApplicationHandler<EventPayload> for Application<'_> {
             }
             RioEventType::Rio(RioEvent::CreateWindow) => {
                 crate::startup_trace::mark(None, "window-requested");
-                // It starts where the last focused window's shell is.
+                // It starts where the focused window's shell is, if a Rio window has focus.
                 let working_dir = self
                     .config
                     .navigation
                     .current_working_directory
-                    .then(|| self.router.routes.get(&self.last_focused_window?))
+                    .then(|| self.router.routes.values().find(|r| r.window.is_focused))
                     .flatten()
                     .and_then(|route| {
                         route.window.screen.context_manager.current_working_dir()
@@ -1240,20 +1236,18 @@ impl ApplicationHandler<EventPayload> for Application<'_> {
                     }),
                     None => std::borrow::Cow::Borrowed(&self.config),
                 };
-                let id = self.router.create_window(
+                let _id = self.router.create_window(
                     event_loop,
                     self.event_proxy.clone(),
                     &config,
                     None,
                     self.app_id.as_deref(),
                 );
-                // Until a focus event says otherwise, the new window is the one in use.
-                self.last_focused_window = Some(id);
                 // A request from another `rio` arrives while Rio may be in the background.
                 // Windows activates the window on creation, with the right the requester
                 // passed on; macOS needs the app activated.
                 #[cfg(target_os = "macos")]
-                if let Some(route) = self.router.routes.get(&id) {
+                if let Some(route) = self.router.routes.get(&_id) {
                     route.window.winit_window.focus_window();
                 }
             }
@@ -2395,9 +2389,6 @@ impl ApplicationHandler<EventPayload> for Application<'_> {
                 let focus_changed = route.window.is_focused != focused;
                 route.window.is_focused = focused;
                 route.window.focus_seen = true;
-                if focused {
-                    self.last_focused_window = Some(window_id);
-                }
 
                 // The release of a divider drag never arrives once the
                 // window lost focus, so the drag ends here, button state
