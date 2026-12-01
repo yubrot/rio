@@ -20,6 +20,8 @@ pub struct Platform {
 pub struct PlatformConfig {
     #[serde(default = "Option::default")]
     pub shell: Option<Shell>,
+    #[serde(default = "Option::default", rename = "working-dir")]
+    pub working_dir: Option<String>,
     #[serde(default = "Option::default")]
     pub navigation: Option<PlatformNavigation>,
     #[serde(default = "Option::default")]

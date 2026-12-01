@@ -1459,29 +1459,41 @@ impl<T: EventListener + Clone + std::marker::Send + 'static> ContextManager<T> {
         self.set_current(target);
     }
 
-    pub fn split(&mut self, rich_text_id: usize, split_down: bool) {
-        let mut working_dir = self.config.working_dir.clone();
-        if self.config.cwd {
-            #[cfg(not(target_os = "windows"))]
-            {
-                let current_context = self.current();
-                if let Ok(path) = teletypewriter::foreground_process_path(
-                    *current_context.main_fd,
-                    current_context.shell_pid,
-                ) {
-                    working_dir = Some(path.to_string_lossy().to_string());
-                }
-            }
-
-            #[cfg(target_os = "windows")]
-            {
-                // if let Ok(path) = teletypewriter::foreground_process_path() {
-                //     working_dir =
-                //         Some(path.to_string_lossy().to_string());
-                // }
-                working_dir = None;
-            }
+    /// The directory of the current pane's shell: its foreground process's on Unix,
+    /// the one the shell last reported (OSC 7 or 9;9) on Windows, which can't read it.
+    pub fn current_working_dir(&self) -> Option<String> {
+        let current_context = self.current();
+        #[cfg(not(target_os = "windows"))]
+        {
+            teletypewriter::foreground_process_path(
+                *current_context.main_fd,
+                current_context.shell_pid,
+            )
+            .ok()
+            .map(|path| path.to_string_lossy().to_string())
         }
+        #[cfg(target_os = "windows")]
+        {
+            let terminal = current_context.terminal.lock();
+            terminal
+                .current_directory
+                .as_ref()
+                .map(|path| path.to_string_lossy().to_string())
+        }
+    }
+
+    /// The directory a new pane or tab starts in.
+    fn working_dir_for_new_context(&self) -> Option<String> {
+        let inherited = if self.config.cwd {
+            self.current_working_dir()
+        } else {
+            None
+        };
+        inherited.or_else(|| self.config.working_dir.clone())
+    }
+
+    pub fn split(&mut self, rich_text_id: usize, split_down: bool) {
+        let working_dir = self.working_dir_for_new_context();
 
         let mut cloned_config = self.config.clone();
         if working_dir.is_some() {
@@ -1576,28 +1588,7 @@ impl<T: EventListener + Clone + std::marker::Send + 'static> ContextManager<T> {
 
     #[inline]
     pub fn add_context(&mut self, redirect: bool, rich_text_id: usize) {
-        let mut working_dir = self.config.working_dir.clone();
-        if self.config.cwd {
-            #[cfg(not(target_os = "windows"))]
-            {
-                let current_context = self.current();
-                if let Ok(path) = teletypewriter::foreground_process_path(
-                    *current_context.main_fd,
-                    current_context.shell_pid,
-                ) {
-                    working_dir = Some(path.to_string_lossy().to_string());
-                }
-            }
-
-            #[cfg(target_os = "windows")]
-            {
-                // if let Ok(path) = teletypewriter::foreground_process_path() {
-                //     working_dir =
-                //         Some(path.to_string_lossy().to_string());
-                // }
-                working_dir = None;
-            }
-        }
+        let working_dir = self.working_dir_for_new_context();
 
         if self.config.is_native {
             self.event_proxy
