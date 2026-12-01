@@ -30,10 +30,10 @@ a running Rio started from the same executable (named pipe on Windows, Unix sock
 exits; with options, or when none runs, it starts as before. On Windows the requester exits about
 45ms after its creation and the window takes the in-process path above.
 
-A new window starts in the directory of the last focused window's shell (or the newest window
-before any focus event), when `navigation.current-working-directory` is on: on Unix the
+A new window starts in the directory of the focused Rio window's shell (`working-dir` when none
+has focus), when `navigation.current-working-directory` is on: on Unix the
 foreground process's directory, on Windows the one the shell last reported. A shell in WSL
-reports `\\wsl.localhost\<distro>\...` with OSC 9;9, and wsl.exe started in that directory starts
+reports `file:////wsl.localhost/<distro>/...` with OSC 7, and wsl.exe started in that directory starts
 in the Linux path; `[platform.windows] working-dir` gives the first window the WSL home. Tabs and
 splits on Windows now inherit the reported directory too.
 

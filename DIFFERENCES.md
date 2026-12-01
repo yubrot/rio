@@ -7,9 +7,9 @@ How the `yubrot-fork` branch differs from [Rio](https://github.com/raphamorim/ri
 - **Custom effect shaders** (`[effects.custom]`): a chain of external WGSL files run as full-panel post-processing per panel, with named parameters, hot reload, error recovery, panel focus, theme colors, cursor history and typing events exposed to shaders. Runs on wgpu and Metal (the Metal path is type-checked only); `[platform.<os>.effects.custom]` overrides it. See [misc/effects/README.md](misc/effects/README.md) for the API and examples.
   - wgpu now draws in the Metal backend's order: background image, per-panel images around the grid passes, then UI quads (upstream's background image covered the grids).
 - **Single instance**: a plain `rio` hands a new-window request to a running Rio started from the same executable (a named pipe on Windows, a Unix socket elsewhere) and exits. With options, or when none runs, it starts a process as before.
-- **New windows start where the last focused one is**: a new window takes the working directory of the last focused window's shell (the foreground process's on Unix, the one the shell reported on Windows). On Windows, tabs and splits inherit it too.
+- **New windows start where the focused one is**: a new window takes the working directory of the focused Rio window's shell (the foreground process's on Unix, the one the shell reported on Windows); with no Rio window focused, it starts in `working-dir`. On Windows, tabs and splits inherit it too.
 - **`[platform.<os>] working-dir`**: overrides the top-level `working-dir` per platform, as `shell` already can (e.g. `'\\wsl.localhost\<distro>\home\<user>'` on Windows only).
-- **WSL shares count as local** in OSC 7 / OSC 9;9 cwd reports (`\\wsl.localhost\<distro>`, `\\wsl$\<distro>`).
+- **OSC 7 takes WSL's shares**: `file:////wsl.localhost/<distro>/...` (or `wsl$`) is this machine's own Linux file system, which Windows can start a shell in, where upstream refuses every share. Bare paths and OSC 9;9 refuse them as upstream does.
 - **Tab title `BASENAME` variable**: the last component of the OSC 7 working directory. `RELATIVE_PATH` works with Windows paths: the home directory becomes `~`, and the path is split and joined with `\`.
 - **`RIO_STARTUP_TRACE=<file>`**: appends timestamps of each startup step, from process creation or a window request to the first frame.
 
