@@ -335,9 +335,17 @@ fn parse_directory_url(param: &[u8]) -> Option<String> {
 /// The NT form `\??\UNC\server` needs no case of its own: a bare path must
 /// start with `/` or a drive letter, and a URL's path is looked at with its
 /// leading `/`, which makes it `/\??\...`.
+///
+/// WSL's shares (`\\wsl.localhost\<distro>`, `\\wsl$\<distro>`) pass: they are this
+/// machine's own Linux file systems, as a shell in WSL reports them to Windows Terminal.
 fn names_a_share(path: &str) -> bool {
     let separator = |b: &u8| matches!(b, b'/' | b'\\');
-    matches!(path.as_bytes(), [first, second, ..] if separator(first) && separator(second))
+    if !matches!(path.as_bytes(), [first, second, ..] if separator(first) && separator(second))
+    {
+        return false;
+    }
+    let host = path[2..].split(['/', '\\']).next().unwrap_or_default();
+    !(host.eq_ignore_ascii_case("wsl.localhost") || host.eq_ignore_ascii_case("wsl$"))
 }
 
 /// Whether an OSC 7 host names this machine.
@@ -791,10 +799,13 @@ pub(super) fn is_conemu_subcommand(sub: &[u8]) -> bool {
 /// Whether `path` is absolute in either flavor a cwd report can carry:
 /// a POSIX `/` root or a Windows drive-letter root. UNC (`\\server`)
 /// is refused: it names another machine, which the host-checked OSC 7
-/// flavors refuse too.
+/// flavors refuse too. WSL's shares pass (`names_a_share`).
 fn is_absolute_path(path: &str) -> bool {
     if names_a_share(path) {
         return false;
+    }
+    if path.starts_with(['/', '\\']) && path[1..].starts_with(['/', '\\']) {
+        return true;
     }
     if path.starts_with('/') {
         return true;
@@ -1114,6 +1125,25 @@ mod tests {
         let parse = parse_conemu_working_directory;
         assert_eq!(parse(&[b"9", b"9", b"\\\\server\\share"]), None);
         assert_eq!(parse(&[b"9", b"9", b"/\\server\\share"]), None);
+    }
+
+    #[test]
+    fn current_directory_takes_a_wsl_share() {
+        let unc = "\\\\wsl.localhost\\archlinux\\home\\q";
+        assert_eq!(cwd(unc), Some(unc.into()));
+        assert_eq!(cwd("\\\\WSL$\\Ubuntu"), Some("\\\\WSL$\\Ubuntu".into()));
+        assert_eq!(
+            cwd("file:////wsl.localhost/archlinux/home/q"),
+            Some("//wsl.localhost/archlinux/home/q".into())
+        );
+        let parse = parse_conemu_working_directory;
+        assert_eq!(
+            parse(&[b"9", b"9", unc.as_bytes()]),
+            Some(Some(unc.to_string()))
+        );
+        // Only the share itself: a device path to it is still refused.
+        assert_eq!(cwd("\\\\?\\UNC\\wsl.localhost\\archlinux"), None);
+        assert_eq!(cwd("\\\\wsl.localhost.example.com\\share"), None);
     }
 
     #[test]

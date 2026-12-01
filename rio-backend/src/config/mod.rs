@@ -598,6 +598,9 @@ impl Config {
         if let Some(shell_overwrite) = &platform_config.shell {
             self.shell = shell_overwrite.clone();
         }
+        if let Some(working_dir) = &platform_config.working_dir {
+            self.working_dir = Some(working_dir.clone());
+        }
 
         // Merge window fields individually
         if let Some(window_overwrite) = &platform_config.window {
@@ -1677,6 +1680,27 @@ mod tests {
         assert_eq!(result.env_vars.len(), 2);
         assert!(result.env_vars.contains(&String::from("GLOBAL=value")));
         assert!(result.env_vars.contains(&String::from("WINDOWS_ONLY=yes")));
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn test_platform_specific_working_dir_windows() {
+        let mut result = create_temporary_config(
+            "platform-working-dir-windows",
+            r#"
+            working-dir = "~"
+
+            [platform.windows]
+            working-dir = '\\wsl.localhost\archlinux\home\user'
+        "#,
+        );
+
+        result.overwrite_based_on_platform();
+
+        assert_eq!(
+            result.working_dir.as_deref(),
+            Some(r"\\wsl.localhost\archlinux\home\user")
+        );
     }
 
     #[test]
