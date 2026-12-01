@@ -59,3 +59,12 @@ pub use components::filters::Filter;
 pub use layout::{
     SpanStyle, SpanStyleDecoration, TextDimensions, UnderlineInfo, UnderlineShape,
 };
+
+/// Receives the names of renderer setup steps, for the frontend's startup trace.
+pub static STARTUP_TRACE: std::sync::OnceLock<fn(&str)> = std::sync::OnceLock::new();
+
+pub(crate) fn trace_step(step: &str) {
+    if let Some(trace) = STARTUP_TRACE.get() {
+        trace(step);
+    }
+}

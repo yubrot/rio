@@ -242,7 +242,9 @@ impl Sugarloaf<'_> {
         let ctx = Context::new(window, renderer);
 
         let renderer = Renderer::new(&ctx, colorspace);
+        crate::trace_step("renderer-created");
         let state = SugarState::new(layout, font_library, &font_features);
+        crate::trace_step("state-created");
 
         let font_cache = FontCache::new();
 
@@ -251,6 +253,7 @@ impl Sugarloaf<'_> {
         if matches!(ctx.inner, crate::context::ContextType::Cpu(_)) {
             text.init_cpu();
         }
+        crate::trace_step("text-created");
 
         let instance = Sugarloaf {
             state,

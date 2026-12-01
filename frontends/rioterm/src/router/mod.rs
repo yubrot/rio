@@ -956,6 +956,7 @@ impl<'a> RouteWindow<'a> {
         }
 
         let winit_window = event_loop.create_window(window_builder).unwrap();
+        crate::startup_trace::mark(Some(winit_window.id().into()), "os-window-created");
         configure_window(&winit_window, config);
 
         let properties = ScreenWindowProperties {
@@ -976,6 +977,7 @@ impl<'a> RouteWindow<'a> {
         let mut screen =
             Screen::new(properties, config, event_proxy, font_library, open_url)
                 .expect("Screen not created");
+        crate::startup_trace::window_started(winit_window.id());
 
         if config.window.columns.is_some() || config.window.rows.is_some() {
             let (physical_width, physical_height) = compute_window_size_from_grid(
