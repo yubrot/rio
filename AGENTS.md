@@ -1,6 +1,6 @@
 # AGENTS.md
 
-A personal fork of [Rio](https://github.com/raphamorim/rio) (`upstream`), mainly to improve it on Windows. Planned work is in [PLAN.md](PLAN.md).
+A personal fork of [Rio](https://github.com/raphamorim/rio) (`upstream`), mainly to improve it on Windows. Planned work is in [PLAN.md](PLAN.md), and differences from upstream are in [DIFFERENCES.md](DIFFERENCES.md).
 
 ## Layout
 
@@ -33,3 +33,5 @@ macOS builds run on a Mac: `build:macos` (universal `Rio.app`) and `install:maco
 
 - Commit directly to the `yubrot-fork` branch; no feature branches or PRs.
 - Running `mise run dev:windows` to try out a build is fine at any time; run `mise run install:windows` only when asked, since the installed Rio may be in use.
+- Record user-visible differences from upstream in `DIFFERENCES.md` in the same commit as the change.
+- Don't edit upstream's `CHANGELOG.md`; it's upstream's record, and editing it causes conflicts on every sync.
