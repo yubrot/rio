@@ -24,6 +24,7 @@ mod router;
 mod scheduler;
 mod screen;
 mod shell_integration;
+mod startup_trace;
 mod watcher;
 
 use clap::Parser;
@@ -135,6 +136,10 @@ fn setup_logs_by_filter_level(
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    startup_trace::mark_process_created();
+    startup_trace::mark(None, "main");
+    startup_trace::hook_renderer();
+
     #[cfg(windows)]
     panic::attach_handler();
 
@@ -161,6 +166,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Err(err) => (rio_backend::config::Config::default(), Some(err)),
     };
 
+    startup_trace::mark(None, "config-loaded");
+
     let log_to_file = args.window_options.terminal_options.enable_log_file;
     if let Err(e) = setup_logs_by_filter_level(
         &config.developer.log_level,
@@ -177,6 +184,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let window_event_loop =
         rio_window::event_loop::EventLoop::<EventPayload>::with_user_event().build()?;
 
+    startup_trace::mark(None, "event-loop-built");
+
     let app_id = args.window_options.terminal_options.app_id;
 
     let mut application = crate::application::Application::new(
@@ -186,6 +195,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         app_id,
         overrides,
     );
+    startup_trace::mark(None, "app-ready");
     let _ = application.run(window_event_loop);
 
     #[cfg(windows)]

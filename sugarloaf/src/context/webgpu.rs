@@ -39,12 +39,14 @@ impl<'a> WgpuContext<'a> {
         let mut instance_desc = wgpu::InstanceDescriptor::new_without_display_handle();
         instance_desc.backends = backend;
         let instance = wgpu::Instance::new(instance_desc);
+        crate::trace_step("wgpu-instance");
 
         tracing::info!("selected instance: {instance:?}");
         tracing::info!("initializing the surface");
 
         let surface: wgpu::Surface<'a> =
             instance.create_surface(sugarloaf_window).unwrap();
+        crate::trace_step("wgpu-surface");
 
         // A translucent window needs an adapter whose surface offers an
         // alpha-carrying composite mode. On Windows that decides whether
@@ -108,6 +110,7 @@ impl<'a> WgpuContext<'a> {
         };
         #[cfg(target_arch = "wasm32")]
         let alpha_capable_adapter: Option<wgpu::Adapter> = None;
+        crate::trace_step("wgpu-adapters-enumerated");
 
         let default_adapter = |surface: &wgpu::Surface| {
             futures::executor::block_on(instance.request_adapter(
@@ -172,6 +175,7 @@ impl<'a> WgpuContext<'a> {
 
         let adapter_info = adapter.get_info();
         tracing::info!("Selected adapter: {:?}", adapter_info);
+        crate::trace_step(&format!("wgpu-device ({:?})", adapter_info.backend));
 
         let surface_caps = surface.get_capabilities(&adapter);
 
@@ -229,6 +233,7 @@ impl<'a> WgpuContext<'a> {
             },
         );
 
+        crate::trace_step("wgpu-surface-configured");
         let max_texture_dimension_2d = device.limits().max_texture_dimension_2d;
 
         tracing::info!("Configured colorspace: {:?}", renderer_config.colorspace);

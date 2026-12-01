@@ -272,10 +272,13 @@ impl Screen<'_> {
             }
         };
 
+        crate::startup_trace::mark(Some(window_id.into()), "gpu-ready");
+
         #[cfg(wgpu_backend)]
         sugarloaf.update_filters(config.renderer.filters.as_slice());
         // Errors were already reported when the chain loaded.
         let _ = crate::custom_effects::install_latest(&mut sugarloaf);
+        crate::startup_trace::mark(Some(window_id.into()), "effects-installed");
 
         let mut renderer = Renderer::new(config);
         if let Some(titlebar) = window_properties.titlebar {

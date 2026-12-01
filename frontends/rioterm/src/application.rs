@@ -99,6 +99,7 @@ impl Application<'_> {
             unsafe { Clipboard::new(event_loop.display_handle().unwrap().as_raw()) };
 
         let mut router = Router::new(config.fonts.to_owned(), clipboard);
+        crate::startup_trace::mark(None, "fonts-loaded");
         if let Some(error) = config_error {
             router.propagate_error_to_next_route(error.into());
         }
@@ -482,6 +483,7 @@ impl ApplicationHandler<EventPayload> for Application<'_> {
             .or_else(|| event_loop.system_theme());
         update_colors_based_on_theme(&mut self.config, theme);
 
+        crate::startup_trace::mark(None, "window-requested");
         self.router.create_window(
             event_loop,
             self.event_proxy.clone(),
@@ -587,6 +589,7 @@ impl ApplicationHandler<EventPayload> for Application<'_> {
             }
 
             RioEventType::Rio(RioEvent::TerminalDamaged(route_id)) => {
+                crate::startup_trace::output(window_id);
                 if self.config.renderer.strategy.is_event_based() {
                     if let Some(route) = self.router.routes.get_mut(&window_id) {
                         if self.config.renderer.disable_unfocused_render
@@ -1215,6 +1218,7 @@ impl ApplicationHandler<EventPayload> for Application<'_> {
                 }
             }
             RioEventType::Rio(RioEvent::CreateWindow) => {
+                crate::startup_trace::mark(None, "window-requested");
                 self.router.create_window(
                     event_loop,
                     self.event_proxy.clone(),
@@ -2521,6 +2525,8 @@ impl ApplicationHandler<EventPayload> for Application<'_> {
 
                 #[cfg(target_os = "windows")]
                 route.window.sync_titlebar_layout();
+
+                crate::startup_trace::frame(window_id);
 
                 #[cfg(target_os = "windows")]
                 if !route.window.initial_frame_rendered {
