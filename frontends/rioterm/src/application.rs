@@ -1219,13 +1219,20 @@ impl ApplicationHandler<EventPayload> for Application<'_> {
             }
             RioEventType::Rio(RioEvent::CreateWindow) => {
                 crate::startup_trace::mark(None, "window-requested");
-                self.router.create_window(
+                let _id = self.router.create_window(
                     event_loop,
                     self.event_proxy.clone(),
                     &self.config,
                     None,
                     self.app_id.as_deref(),
                 );
+                // A request from another `rio` arrives while Rio may be in the background.
+                // Windows activates the window on creation, with the right the requester
+                // passed on; macOS needs the app activated.
+                #[cfg(target_os = "macos")]
+                if let Some(route) = self.router.routes.get(&_id) {
+                    route.window.winit_window.focus_window();
+                }
             }
             RioEventType::Rio(RioEvent::ToggleQuake) => {
                 self.toggle_quake_window(event_loop);

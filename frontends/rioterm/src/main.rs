@@ -13,6 +13,7 @@ mod custom_effects;
 mod global_hotkey;
 mod hints;
 mod ime;
+mod instance;
 mod layout;
 mod messenger;
 mod mouse;
@@ -161,6 +162,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Ok(());
     }
 
+    // Only a plain `rio` is handed over: options apply to a whole process.
+    let instance = if args.window_options == cli::WindowOptions::default() {
+        instance::claim()
+    } else {
+        instance::Instance::Standalone
+    };
+    if let instance::Instance::Forwarded = instance {
+        startup_trace::mark(None, "forwarded");
+        return Ok(());
+    }
+
     let (mut config, config_error) = match rio_backend::config::Config::try_load() {
         Ok(config) => (config, None),
         Err(err) => (rio_backend::config::Config::default(), Some(err)),
@@ -185,6 +197,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         rio_window::event_loop::EventLoop::<EventPayload>::with_user_event().build()?;
 
     startup_trace::mark(None, "event-loop-built");
+
+    if let instance::Instance::Primary(server) = instance {
+        server.serve(crate::event::EventProxy::new(window_event_loop.create_proxy()));
+    }
 
     let app_id = args.window_options.terminal_options.app_id;
 

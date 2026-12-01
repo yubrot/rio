@@ -701,7 +701,7 @@ impl Router<'_> {
         config: &'a rio_backend::config::Config,
         open_url: Option<String>,
         app_id: Option<&str>,
-    ) {
+    ) -> WindowId {
         let tab_id = if config.navigation.is_native() {
             let id = self.current_tab_id;
             self.current_tab_id = self.current_tab_id.wrapping_add(1);
@@ -736,6 +736,7 @@ impl Router<'_> {
         }
 
         self.routes.insert(id, route);
+        id
     }
 
     /// Create the quake dropdown window: borderless, always on top,

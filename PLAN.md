@@ -25,10 +25,17 @@ window), from the request to the first frame:
 
 Restricting wgpu to Vulkan (`WGPU_BACKEND=vulkan`) cut adapter enumeration to 15ms.
 
+Single instance (`frontends/rioterm/src/instance.rs`): a plain `rio` hands a new-window request to
+a running Rio started from the same executable (named pipe on Windows, Unix socket elsewhere) and
+exits; with options, or when none runs, it starts as before. On Windows the requester exits about
+45ms after its creation and the window takes the in-process path above.
+
 Next steps:
 
-- Single instance: `rio` hands its request to a running Rio (named pipe on Windows, Unix socket
-  on macOS) and exits, or starts as before when none runs.
+- Verify that a window requested through autowind's hotkey comes to the front on Windows (the
+  requester passes its foreground right with `AllowSetForegroundWindow`).
+- Build and verify the single instance on macOS: the socket path, a stale socket, and the app
+  activating for the new window.
 - Share one wgpu instance, adapter, device and queue (and the pipelines) across windows, so a new
   window creates only its surface.
 - Keep a hidden spare window (surface configured, PTY spawned) to show on request, and prepare

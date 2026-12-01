@@ -81,6 +81,9 @@ windows-sys = { version = "0.60.2", features = [
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
     "Win32_System_Diagnostics_Debug",
+    "Win32_System_Pipes",
+    "Win32_System_RemoteDesktop",
+    "Win32_Storage_FileSystem",
 ]}
 # `wgpu` backend is a hard requirement on Windows — there's no native
 # DX12/Vulkan-via-ash backend yet, so without it the binary has no
