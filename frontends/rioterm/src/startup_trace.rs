@@ -49,7 +49,9 @@ fn now_us() -> u128 {
 
 fn write(trace: &mut Trace, us: u128, window: Option<u64>, step: &str) {
     let window = window.map_or_else(|| "-".to_owned(), |w| w.to_string());
-    let _ = writeln!(trace.file, "{us}\t{}\t{window}\t{step}", std::process::id());
+    // One write per line, so processes appending to the same file never interleave.
+    let line = format!("{us}\t{}\t{window}\t{step}\n", std::process::id());
+    let _ = trace.file.write_all(line.as_bytes());
 }
 
 pub fn mark(window: Option<u64>, step: &str) {
