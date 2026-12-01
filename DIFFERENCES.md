@@ -8,7 +8,7 @@ How the `yubrot-fork` branch differs from [Rio](https://github.com/raphamorim/ri
   - wgpu now draws in the Metal backend's order: background image, per-panel images around the grid passes, then UI quads (upstream's background image covered the grids).
 - **Single instance**: a plain `rio` hands a new-window request to a running Rio started from the same executable (a named pipe on Windows, a Unix socket elsewhere) and exits. With options, or when none runs, it starts a process as before.
 - **New windows start where the last focused one is**: a new window takes the working directory of the last focused window's shell (the foreground process's on Unix, the one the shell reported on Windows). On Windows, tabs and splits inherit it too.
-- **`[platform.<os>] working-dir`**.
+- **`[platform.<os>] working-dir`**: overrides the top-level `working-dir` per platform, as `shell` already can (e.g. `'\\wsl.localhost\<distro>\home\<user>'` on Windows only).
 - **WSL shares count as local** in OSC 7 / OSC 9;9 cwd reports (`\\wsl.localhost\<distro>`, `\\wsl$\<distro>`).
 - **Tab title `BASENAME` variable**: the last component of the OSC 7 working directory. `RELATIVE_PATH` works with Windows paths: the home directory becomes `~`, and the path is split and joined with `\`.
 - **`RIO_STARTUP_TRACE=<file>`**: appends timestamps of each startup step, from process creation or a window request to the first frame.
