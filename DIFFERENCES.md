@@ -30,4 +30,5 @@ How the `yubrot-fork` branch differs from [Rio](https://github.com/raphamorim/ri
 
 - mise tasks for Windows (cross-compiled from WSL) and macOS (delegating to upstream's `Makefile`); see [AGENTS.md](AGENTS.md).
 - A `fast` Cargo profile: release optimizations without LTO, with incremental builds.
+- The release profile uses thin LTO, 16 codegen units and line-tables-only debug info instead of fat LTO, one codegen unit and full debug info: rebuilding `rioterm` takes ~20 s instead of ~4 min, for a ~10% larger `rio.exe`.
 - `AGENTS.md`, `PLAN.md`, this file, and the `sync-upstream` skill (`.agents/skills`).

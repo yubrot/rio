@@ -23,7 +23,7 @@ Tools are managed by mise (`mise.toml`). Windows builds are cross-compiled from 
   - It always fails on lints inherited from upstream; fix the ones in files you change, leave the rest as they are
   - Errors in `rio-window` stop it before `rioterm` is checked; run `cargo xwin clippy --release -p rioterm --target x86_64-pc-windows-msvc` (without `-D warnings`) to see all diagnostics
 
-The release profile (LTO, one codegen unit, no incremental) is for shipping and takes minutes per rebuild; build with the `fast` profile or test in the dev profile to iterate.
+The release profile (thin LTO, no incremental) is for shipping and takes about 20 seconds to rebuild `rioterm` alone and a minute and a half from scratch; build with the `fast` profile or test in the dev profile to iterate.
 
 Rio for Windows reads `%LOCALAPPDATA%\rio\config.toml`.
 
